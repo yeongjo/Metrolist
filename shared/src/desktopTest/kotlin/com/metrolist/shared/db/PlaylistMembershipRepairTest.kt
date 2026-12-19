@@ -3,9 +3,13 @@ package com.metrolist.shared.db
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.shared.api.YouTubeRepository
 import com.metrolist.shared.db.entities.PlaylistEntity
+import com.metrolist.shared.db.entities.PlaylistSongMap
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playlist.LibraryDeletionTracker
+import com.metrolist.shared.playlist.PlayingPlaylistOccurrence
+import com.metrolist.shared.playlist.PlayingSongRemovals
+import com.metrolist.shared.playlist.findPlayingPlaylistOccurrence
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.youtube.playback.PlaybackNetworkState
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
@@ -20,6 +24,8 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -127,6 +133,38 @@ class PlaylistMembershipRepairTest {
             )
             database.repairRemotePlaylistMembership(repository, playlists) { true }
             assertEquals(6, requests.size)
+        }
+
+    @Test
+    fun playingSongRemovalIsOfferedAgainOnlyAfterUndoOrFailure() =
+        runBlocking {
+            val dao = database.dao()
+            dao.insert(PlaylistEntity(id = "LPlocal", name = "Local", isLocal = true))
+            dao.upsertHistorySongs(listOf(song()))
+            for (id in 1..2) dao.insert(PlaylistSongMap(id = id, playlistId = "LPlocal", songId = "song", position = id - 1))
+            val playing = song().copy(queuePlaylistId = "LPlocal", playlistSetVideoId = null, playlistLocalMappingId = 1)
+
+            suspend fun offered(song: SongItem = playing) = findPlayingPlaylistOccurrence(database, repository, song)
+
+            suspend fun remove(
+                undo: Boolean,
+                target: PlayingPlaylistOccurrence,
+            ) {
+                val pending = async(start = CoroutineStart.UNDISPATCHED) { PlayingSongRemovals.pending.first() }
+                PlayingSongRemovals.remove(database, repository, target) {}
+                assertNull(offered())
+                if (undo) pending.await().undo() else pending.await().commit()
+                PlayingSongRemovals.removingRowIds.first { it.isEmpty() }
+            }
+
+            val target = offered()!!
+            remove(undo = true, target)
+            assertEquals(1, offered()?.song?.playlistLocalMappingId)
+            remove(undo = false, PlayingPlaylistOccurrence("LPmissing", "Missing", target.song))
+            assertEquals(1, offered()?.song?.playlistLocalMappingId)
+            remove(undo = false, target)
+            assertNull(offered())
+            assertEquals(2, offered(playing.copy(playlistLocalMappingId = 2))?.song?.playlistLocalMappingId)
         }
 
     @Test

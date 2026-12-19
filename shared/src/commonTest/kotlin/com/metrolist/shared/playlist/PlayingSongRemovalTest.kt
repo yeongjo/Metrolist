@@ -21,6 +21,19 @@ class PlayingSongRemovalTest {
     }
 
     @Test
+    fun alreadyRemovedRowIsNotOffered() {
+        // The queue entry still names the removed row, with no copy left or with another copy left.
+        val played = song.copy(playlistLocalMappingId = 2, playlistSetVideoId = "set-2")
+        for (remaining in listOf(emptyList(), listOf(first))) {
+            assertNull(playlistOccurrenceToRemove(played, true, remaining))
+            assertNull(playlistOccurrenceToRemove(played, false, remaining))
+            assertNull(playlistOccurrenceToRemove(played.copy(playlistLocalMappingId = null), true, remaining))
+            assertNull(playlistOccurrenceToRemove(played.copy(playlistSetVideoId = null), false, remaining))
+        }
+        assertEquals(1, playlistOccurrenceToRemove(song.copy(playlistSetVideoId = "set-1"), true, listOf(first))?.playlistLocalMappingId)
+    }
+
+    @Test
     fun neverGuessesBetweenDuplicates() {
         assertNull(playlistOccurrenceToRemove(song, true, duplicates))
         assertNull(playlistOccurrenceToRemove(song, false, duplicates))

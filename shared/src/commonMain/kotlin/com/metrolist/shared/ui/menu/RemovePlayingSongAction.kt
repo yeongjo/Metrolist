@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.metrolist.shared.db.MusicDatabase
@@ -32,7 +33,8 @@ fun rememberRemovePlayingSongAction(
     onDismiss: () -> Unit,
 ): PlayerMenuAction? {
     val entry = session?.currentQueueEntry()
-    val target by produceState<PlayingPlaylistOccurrence?>(null, entry?.key, entry?.song) {
+    val removing by PlayingSongRemovals.removingRowIds.collectAsState()
+    val target by produceState<PlayingPlaylistOccurrence?>(null, entry?.key, entry?.song, removing) {
         value = entry?.let { findPlayingPlaylistOccurrence(database, GlobalYouTubeRepository.instance, it.song) }
     }
     val occurrence = target ?: return null
