@@ -332,6 +332,7 @@ import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.LocalContextMenuAnchor
+import com.metrolist.shared.ui.menu.PlayingSongRemovalFeedback
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.menu.settingsPage
@@ -754,6 +755,7 @@ fun MetrolistApp(
             ListenTogetherGlobalEvents(manager) { snackbarHostState.showSnackbar(it) }
         }
         PlaylistSaveFeedback(snackbarHostState)
+        PlayingSongRemovalFeedback(snackbarHostState)
         val addToPlaylist = rememberSongsPlaylistAdder(database)
         val downloadRequests by downloadManager.requests.collectAsState()
 

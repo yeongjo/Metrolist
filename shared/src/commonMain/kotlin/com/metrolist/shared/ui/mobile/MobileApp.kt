@@ -239,6 +239,7 @@ import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
+import com.metrolist.shared.ui.menu.PlayingSongRemovalFeedback
 import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
@@ -612,6 +613,7 @@ fun MobileApp(
             )
         }
     PlaylistSaveFeedback(snackbarHostState)
+    PlayingSongRemovalFeedback(snackbarHostState)
     var appRevision by remember { mutableIntStateOf(0) }
     val systemDark = isSystemInDarkTheme()
 

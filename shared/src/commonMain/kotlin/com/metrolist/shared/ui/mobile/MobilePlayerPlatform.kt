@@ -55,6 +55,7 @@ import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.equalizerMenuAction
 import com.metrolist.shared.ui.menu.listenTogetherMenuAction
 import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
+import com.metrolist.shared.ui.menu.rememberRemovePlayingSongAction
 import com.metrolist.shared.ui.menu.songMediaMenuModel
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
 import com.metrolist.shared.ui.playback.LocalPlaybackController
@@ -169,6 +170,7 @@ internal class MobilePlayerPlatform(
         val isDownloaded = song.id in downloadedSongIds()
         val playerSession = LocalPlayerSession.current
         val isGuest = isListenTogetherGuest()
+        val removeFromPlaylistAction = rememberRemovePlayingSongAction(playerSession, database, onDismiss)?.takeUnless { isGuest }
         val controller = LocalPlaybackController.current
         val playbackState by controller.state.collectAsState()
         val inRoom by listenTogether.isInRoom.collectAsState()
@@ -293,7 +295,7 @@ internal class MobilePlayerPlatform(
                     isPlayerMenu = true,
                     onShowDetails = onShowSongDetails,
                     additionalActions =
-                        extraActions +
+                        listOfNotNull(removeFromPlaylistAction) + extraActions +
                             listOfNotNull(
                                 equalizerMenuAction(
                                     onOpen = {

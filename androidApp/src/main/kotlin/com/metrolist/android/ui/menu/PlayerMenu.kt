@@ -123,6 +123,7 @@ import com.metrolist.shared.ui.menu.blockArtistMenuAction
 import com.metrolist.shared.ui.menu.dislikeMenuAction
 import com.metrolist.shared.ui.menu.equalizerMenuAction
 import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
+import com.metrolist.shared.ui.menu.rememberRemovePlayingSongAction
 import com.metrolist.shared.ui.menu.songPrimaryActions
 import com.metrolist.shared.ui.menu.suggestToHostMenuAction
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
@@ -179,6 +180,7 @@ fun PlayerMenu(
     val coroutineScope = rememberCoroutineScope()
     val database: MusicDatabase = koinInject()
     val deleteUploadAction = currentSong?.toSongItem()?.let { rememberDeleteUploadAction(it, database, onDismiss) }
+    val removeFromPlaylistAction = rememberRemovePlayingSongAction(LocalPlayerSession.current, database, onDismiss)
     val downloadManager: SongDownloadManager = koinInject()
     val audioCacheManager: AudioCacheManager = koinInject()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
@@ -334,8 +336,9 @@ fun PlayerMenu(
                                 )
                             }
 
-                            if (extraActions.isNotEmpty()) {
-                                item { PlayerMenuActionGroup(actions = extraActions) }
+                            val topActions = listOfNotNull(removeFromPlaylistAction?.takeUnless { isGuest }) + extraActions
+                            if (topActions.isNotEmpty()) {
+                                item { PlayerMenuActionGroup(actions = topActions) }
                             }
 
                             item {
